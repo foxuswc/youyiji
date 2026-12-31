@@ -157,8 +157,18 @@ const swimmers = fish.map((f, index) => {
   swimmerLayer.append(button);
   const state = { button, img, time: [1.2, 3.4, 5.3][index], held: false, focused: false,
     lane: [0.41, 0.61, 0.81][index], speed: [0.20, 0.25, 0.18][index] };
-  button.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') state.held = true; });
-  button.addEventListener('pointerleave', () => { state.held = false; });
+  const prepareHitMap = () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = Math.max(1, Math.round(256 * img.naturalHeight / img.naturalWidth));
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx || !img.naturalWidth) return;
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    state.alpha = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    state.mapHeight = canvas.height;
+  };
+  img.addEventListener('load', prepareHitMap);
+  if (img.complete && img.naturalWidth) prepareHitMap();
   button.addEventListener('focus', () => { state.focused = button.matches(':focus-visible'); });
   button.addEventListener('blur', () => { state.focused = false; });
   return state;
@@ -168,6 +178,35 @@ if (reducedMotion.matches) $('motion').click();
 reducedMotion.addEventListener('change', e => {
   if (e.matches && !paused) $('motion').click();
 });
+let pointer = null;
+function hitFish(point) {
+  if (!point) return null;
+  for (let i = swimmers.length - 1; i >= 0; i--) {
+    const s = swimmers[i], r = s.rect;
+    if (!r || !s.alpha) continue;
+    let u = (point.x - r.x) / r.w;
+    const v = (point.y - r.y) / r.h;
+    if (u < 0 || u >= 1 || v < 0 || v >= 1) continue;
+    if (s.direction < 0) u = 1 - u;
+    const px = Math.min(255, Math.floor(u * 256));
+    const py = Math.min(s.mapHeight - 1, Math.floor(v * s.mapHeight));
+    if (s.alpha[(py * 256 + px) * 4 + 3] > 35) return s;
+  }
+  return null;
+}
+function stagePoint(e) {
+  const r = stage.getBoundingClientRect();
+  return { x: e.clientX - r.left - stage.clientLeft, y: e.clientY - r.top - stage.clientTop };
+}
+stage.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'touch') pointer = stagePoint(e);
+});
+stage.addEventListener('pointerleave', () => { pointer = null; });
+stage.addEventListener('click', e => {
+  if (e.detail === 0) return;
+  const hit = hitFish(stagePoint(e));
+  if (hit) openFish(hit.button.dataset.fish);
+});
 let lastFrame = 0;
 function swimFrame(now) {
   const dt = lastFrame ? Math.min((now - lastFrame) / 1000, 0.05) : 0;
@@ -176,7 +215,11 @@ function swimFrame(now) {
     const w = stage.clientWidth;
     const h = stage.clientHeight;
     const dialogOpen = $('detail').open;
+    const hovered = hitFish(pointer);
+    stage.classList.toggle('over-fish', Boolean(hovered));
     swimmers.forEach((s, index) => {
+      s.held = s === hovered;
+      s.button.classList.toggle('is-hovered', s.held);
       if (!paused && !s.held && !s.focused && !dialogOpen) s.time += dt * s.speed;
       const fw = s.button.offsetWidth;
       const fh = s.button.offsetHeight;
@@ -187,8 +230,10 @@ function swimFrame(now) {
         h * (s.lane + 0.026 * Math.sin(s.time * 2 + index)) - fh / 2));
       s.button.style.transform = 'translate3d(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px,0)';
       const direction = Math.cos(s.time) >= 0 ? 1 : -1;
-      s.button.classList.toggle('reversed', direction < 0);
-      s.img.style.transform = 'scaleX(' + direction + ') rotate(' + (1.1 * Math.sin(s.time * 4 + index)).toFixed(2) + 'deg)';
+      s.direction = direction;
+      s.rect = { x, y, w: fw, h: fh };
+      const flex = 0.995 + 0.005 * Math.sin(s.time * 4 + index);
+      s.img.style.transform = 'scale(' + direction + ',' + flex.toFixed(4) + ')';
     });
   }
   requestAnimationFrame(swimFrame);
