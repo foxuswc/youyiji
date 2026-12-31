@@ -1,260 +1,348 @@
-const fish = [
-  {
-    id: 'coral', name: '神仙鱼', latin: 'Pterophyllum scalare', number: '01',
-    image: '/art/swim-coral.webp', habitat: '南美洲亚马孙流域的淡水水域',
-    description: '高高的背鳍与臀鳍舒展开来，游动时像一片缓缓展开的帆。画页以珊瑚粉勾勒它的柔和轮廓。',
-    note: '侧扁的身体适合在水草和树根之间穿行。', keywords: '珊瑚粉 淡水 长鳍'
-  },
-  {
-    id: 'butter', name: '金蝴蝶鱼', latin: 'Chaetodon semilarvatus', number: '02',
-    image: '/art/swim-butter.webp', habitat: '红海的珊瑚礁水域',
-    description: '明亮的金黄色身体搭配眼部蓝色斑纹，像把一小片阳光带进了珊瑚礁。',
-    note: '常成对活动，身体侧扁，适合在礁区附近游动。', keywords: '奶油黄 金色 海水 珊瑚礁'
-  },
-  {
-    id: 'lagoon', name: '蓝纹神仙鱼', latin: 'Pomacanthus annularis', number: '03',
-    image: '/art/swim-lagoon.webp', habitat: '印度洋与西太平洋的礁石水域',
-    description: '蓝色弧线穿过深浅变化的体色。插画以湖蓝和淡金的笔触，捕捉它在水中的流动感。',
-    note: '成鱼身体两侧有弯曲的蓝色线纹，幼鱼的花纹与成鱼不同。', keywords: '湖蓝 海水 蓝色 线纹'
-  },
-  {
-    id: 'plum', name: '绯紫斗鱼', latin: 'Betta splendens', number: '04',
-    image: '/art/swim-plum.webp', habitat: '东南亚的浅水湿地与水草密集的水域',
-    description: '绯红与灰紫的长鳍层层舒展，游动时像柔软的绸带。',
-    note: '斗鱼拥有辅助呼吸的迷鳃器官，可以到水面呼吸空气。', keywords: '紫红 长鳍 淡水 斗鱼'
-  },
-  {
-    id: 'gold', name: '黄纹蝶鱼', latin: 'Chaetodon auriga', number: '05',
-    image: '/art/swim-gold.webp', habitat: '印度洋与太平洋的浅海珊瑚礁',
-    description: '暖金色的身体上点缀蓝色弧纹，圆润的轮廓在水中轻轻摇摆。',
-    note: '成鱼背鳍后部常有一根延长的丝状鳍条。', keywords: '金黄 蓝纹 海水 珊瑚礁'
-  },
-  {
-    id: 'teal', name: '蓝绿虾虎鱼', latin: 'Elacatinus oceanops', number: '06',
-    image: '/art/swim-teal.webp', habitat: '加勒比海的珊瑚礁',
-    description: '蓝绿色的细长身影掠过水面，浅金色笔触勾出轻盈的鱼鳍。',
-    note: '这类清洁虾虎鱼会为其他鱼类清理体表寄生物。', keywords: '湖蓝 青绿 海水 虾虎鱼'
-  }
-];
+import { species, capacities, upgradeCosts, findSpecies, newGame, validGame, remaining, buyFish, feedFish, sellFish, upgradeTank, makeFish } from './game.js';
+
 const $ = id => document.getElementById(id);
-let favorites = new Set();
+const key = 'youyiji-aquarium-v1';
+let game;
 try {
-  const saved = JSON.parse(localStorage.getItem('youyiji-favorites') || '[]');
-  if (Array.isArray(saved)) favorites = new Set(saved.filter(id => fish.some(f => f.id === id)));
+  const saved = JSON.parse(localStorage.getItem(key) || 'null');
+  if (validGame(saved)) game = saved;
 } catch {}
-let selected = null;
-function updateCount() {
-  $('count').textContent = favorites.size ? String(favorites.size) : '';
+if (!game) {
+  game = newGame();
+  try {
+    const old = JSON.parse(localStorage.getItem('youyiji-favorites') || '[]');
+    if (Array.isArray(old)) game.favorites = old.filter(id => game.discovered.includes(id));
+  } catch {}
 }
-function renderCards(target, items, emptyText) {
-  const container = $(target);
-  container.replaceChildren();
-  if (!items.length) {
-    const p = document.createElement('p');
-    p.className = 'empty';
-    p.textContent = emptyText;
-    container.append(p);
-    return;
-  }
-  for (const f of items) {
-    const card = document.createElement('button');
-    card.type = 'button';
-    card.className = 'card';
-    card.dataset.fish = f.id;
-    const picture = document.createElement('div');
-    picture.className = 'card-image';
-    const img = document.createElement('img');
-    img.src = f.image;
-    img.alt = '';
-    picture.append(img);
-    const info = document.createElement('div');
-    info.className = 'card-info';
-    const number = document.createElement('p');
-    number.className = 'eyebrow';
-    number.textContent = 'PLATE / ' + f.number;
-    const name = document.createElement('h3');
-    name.textContent = f.name;
-    const latin = document.createElement('p');
-    latin.className = 'latin';
-    latin.textContent = f.latin;
-    const description = document.createElement('p');
-    description.className = 'card-description';
-    description.textContent = f.note;
-    const habitat = document.createElement('span');
-    habitat.className = 'card-habitat';
-    habitat.textContent = f.habitat + ' · 查看画页 →';
-    info.append(number, name, latin, description, habitat);
-    card.append(picture, info);
-    container.append(card);
-  }
+function save() {
+  try { localStorage.setItem(key, JSON.stringify(game)); }
+  catch { announce('浏览器无法保存进度，请检查存储权限。'); }
 }
-function renderAtlas() {
-  const query = $('search').value.trim().toLowerCase();
-  renderCards('atlas-cards', fish.filter(f => [f.name, f.latin, f.keywords].join(' ').toLowerCase().includes(query)), '没有找到符合条件的鱼，试试其他关键词。');
+let noticeTimer;
+function announce(message) {
+  $('notice').textContent = message;
+  $('notice').classList.add('visible');
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => $('notice').classList.remove('visible'), 2600);
 }
-function renderCollection() {
-  renderCards('collection-cards', fish.filter(f => favorites.has(f.id)), '收藏册还空着。打开一张鱼类画页，就可以把喜欢的鱼收进来。');
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
 }
-function openFish(id) {
-  const f = fish.find(item => item.id === id);
-  if (!f) return;
-  selected = id;
-  $('detail-number').textContent = 'PLATE / ' + f.number;
-  $('detail-image').src = f.image;
-  $('detail-image').alt = f.name + '手绘插画';
-  $('detail-name').textContent = f.name;
-  $('detail-latin').textContent = f.latin;
-  $('detail-description').textContent = f.description;
-  $('detail-habitat').textContent = f.habitat;
-  $('detail-note').textContent = f.note;
-  updateFavorite();
-  $('detail').showModal();
+function button(text, className, action) {
+  const b = el('button', className, text);
+  b.type = 'button';
+  b.addEventListener('click', action);
+  return b;
 }
-function updateFavorite() {
-  const saved = favorites.has(selected);
-  $('favorite').textContent = saved ? '移出收藏' : '收入收藏';
-  $('favorite').setAttribute('aria-pressed', String(saved));
-}
-$('favorite').addEventListener('click', () => {
-  if (!selected) return;
-  if (favorites.has(selected)) favorites.delete(selected); else favorites.add(selected);
-  try { localStorage.setItem('youyiji-favorites', JSON.stringify([...favorites])); } catch {}
-  updateFavorite();
-  updateCount();
-  renderCollection();
-});
-$('close').addEventListener('click', () => $('detail').close());
-$('detail').addEventListener('click', event => {
-  if (event.target === $('detail')) $('detail').close();
-});
-document.addEventListener('click', event => {
-  const button = event.target.closest('[data-fish]');
-  if (button) openFish(button.dataset.fish);
-});
-function navigate() {
-  const requested = location.hash.slice(1);
-  const page = ['water', 'atlas', 'collection'].includes(requested) ? requested : 'water';
-  document.querySelectorAll('.page').forEach(el => { el.hidden = el.id !== page; });
-  document.querySelectorAll('nav [data-page]').forEach(el => {
-    if (el.dataset.page === page) el.setAttribute('aria-current', 'page');
-    else el.removeAttribute('aria-current');
-  });
-  if (page === 'collection') renderCollection();
-  window.scrollTo(0, 0);
-}
-let paused = false;
-$('motion').addEventListener('click', () => {
-  paused = !paused;
-  document.body.classList.toggle('motion-off', paused);
-  $('motion').textContent = paused ? '▷' : 'Ⅱ';
-  $('motion').title = paused ? '继续游动' : '暂停游动';
-  $('motion').setAttribute('aria-label', $('motion').title);
-});
-$('search').addEventListener('input', renderAtlas);
-window.addEventListener('hashchange', navigate);
-
-renderAtlas();
-renderCollection();
-updateCount();
-navigate();
-
-// Each fish follows its own slow path. Hover and keyboard focus freeze its clock.
-const stage = $('water-stage');
-const swimmerLayer = $('swimmers');
-const swimmers = fish.map((f, index) => {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'swimmer';
-  button.dataset.fish = f.id;
-  button.setAttribute('aria-label', '查看' + f.name + '图鉴');
-  const img = document.createElement('img');
+function image(f, className = '') {
+  const img = el('img', className);
   img.src = f.image;
   img.alt = '';
   img.draggable = false;
-  button.append(img);
-  swimmerLayer.append(button);
-  const state = { button, img, time: [1.2, 3.4, 5.3, 4.2, 0.6, 2.5][index], held: false, focused: false,
-    lane: [0.38, 0.60, 0.82][index % 3], side: Math.floor(index / 3),
-    speed: [0.24, 0.29, 0.21, 0.26, 0.23, 0.27][index] };
-  const prepareHitMap = () => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 256;
-    canvas.height = Math.max(1, Math.round(256 * img.naturalHeight / img.naturalWidth));
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    if (!ctx || !img.naturalWidth) return;
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    state.alpha = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-    state.mapHeight = canvas.height;
-  };
-  img.addEventListener('load', prepareHitMap);
-  if (img.complete && img.naturalWidth) prepareHitMap();
-  button.addEventListener('focus', () => { state.focused = button.matches(':focus-visible'); });
-  button.addEventListener('blur', () => { state.focused = false; });
-  return state;
+  return img;
+}
+function changed(message) {
+  save();
+  render();
+  if (message) announce(message);
+}
+function statusText(instance, now = Date.now()) {
+  const seconds = remaining(instance, now);
+  return seconds ? '成长中 · ' + Math.floor(seconds / 60) + '分' + String(seconds % 60).padStart(2,'0') + '秒' : '已成熟 · 可出售';
+}
+function progress(instance, now = Date.now()) {
+  const duration = findSpecies(instance.speciesId).grow * 1000;
+  return Math.max(0, Math.min(1, 1 - (instance.readyAt - now) / duration));
+}
+let selected = null;
+let confirmSale = false;
+function openDetail(id, uid = null) {
+  const f = findSpecies(id);
+  if (!f) return;
+  selected = { id, uid };
+  confirmSale = false;
+  $('detail-image').src = f.image;
+  $('detail-image').alt = f.name + '手绘插画';
+  $('detail-number').textContent = 'PLATE / ' + String(species.indexOf(f) + 1).padStart(2,'0');
+  $('detail-name').textContent = f.name;
+  $('detail-latin').textContent = f.latin;
+  $('detail-note').textContent = f.note;
+  $('detail-habitat').textContent = '栖息环境 · ' + f.habitat;
+  updateDetail();
+  if (!$('detail').open) $('detail').showModal();
+}
+function updateDetail() {
+  if (!selected) return;
+  const f = findSpecies(selected.id);
+  const instance = game.fish.find(x => x.uid === selected.uid);
+  $('growth').hidden = !instance;
+  $('favorite').hidden = !game.discovered.includes(f.id);
+  const favorite = game.favorites.includes(f.id);
+  $('favorite').textContent = favorite ? '取消收藏' : '收藏图鉴';
+  $('favorite').setAttribute('aria-pressed', String(favorite));
+  const actions = $('detail-actions');
+  const signature = instance ? [instance.uid, remaining(instance, Date.now()) === 0,
+    instance.lastFed > 0 && Date.now() - instance.lastFed < 10000, confirmSale].join(':') : 'atlas';
+  if (actions.dataset.signature !== signature) {
+    actions.dataset.signature = signature;
+    actions.replaceChildren();
+    if (instance) {
+      const ready = remaining(instance, Date.now()) === 0;
+      const feed = button('喂食 −8秒', 'secondary', () => {
+        if (feedFish(game, instance.uid)) changed('喂食成功，成长时间已缩短。');
+        updateDetail();
+      });
+      feed.disabled = ready || (instance.lastFed > 0 && Date.now() - instance.lastFed < 10000);
+      const sell = button(confirmSale ? '确认出售 · +' + f.value : '出售 · +' + f.value, 'primary', () => {
+        if (!confirmSale) { confirmSale = true; updateDetail(); return; }
+        if (sellFish(game, instance.uid)) {
+          $('detail').close();
+          selected = null;
+          changed('已出售 ' + f.name + '，获得 ' + f.value + ' 金币。');
+        }
+      });
+      sell.disabled = !ready;
+      actions.append(feed, sell);
+    }
+  }
+  if (instance) {
+    $('progress-bar').style.width = (progress(instance) * 100).toFixed(1) + '%';
+    $('growth-text').textContent = statusText(instance) + ' · 售价 ' + f.value + ' 金币';
+  }
+}
+$('close').addEventListener('click', () => $('detail').close());
+$('detail').addEventListener('close', () => { selected = null; confirmSale = false; });
+$('detail').addEventListener('click', e => { if (e.target === $('detail')) $('detail').close(); });
+$('favorite').addEventListener('click', () => {
+  if (!selected || !game.discovered.includes(selected.id)) return;
+  const id = selected.id;
+  if (game.favorites.includes(id)) game.favorites = game.favorites.filter(x => x !== id);
+  else game.favorites.push(id);
+  changed();
+  updateDetail();
 });
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-if (reducedMotion.matches) $('motion').click();
-reducedMotion.addEventListener('change', e => {
-  if (e.matches && !paused) $('motion').click();
-});
+
+const stage = $('water-stage');
+let swimmers = [];
+let paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 let pointer = null;
-function hitFish(point) {
-  if (!point) return null;
-  for (let i = swimmers.length - 1; i >= 0; i--) {
-    const s = swimmers[i], r = s.rect;
-    if (!r || !s.alpha) continue;
-    let u = (point.x - r.x) / r.w;
-    const v = (point.y - r.y) / r.h;
-    if (u < 0 || u >= 1 || v < 0 || v >= 1) continue;
-    if (s.direction < 0) u = 1 - u;
-    const px = Math.min(255, Math.floor(u * 256));
-    const py = Math.min(s.mapHeight - 1, Math.floor(v * s.mapHeight));
-    if (s.alpha[(py * 256 + px) * 4 + 3] > 35) return s;
+const hitMaps = new Map();
+function prepareMap(img, id) {
+  if (hitMaps.has(id) || !img.naturalWidth) return;
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = Math.max(1, Math.round(256 * img.naturalHeight / img.naturalWidth));
+  const ctx = canvas.getContext('2d', { willReadFrequently:true });
+  if (!ctx) return;
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  hitMaps.set(id, { data:ctx.getImageData(0,0,canvas.width,canvas.height).data, height:canvas.height });
+}
+function renderSwimmers() {
+  const previous = new Map(swimmers.map(s => [s.uid, s.time]));
+  $('swimmers').replaceChildren();
+  swimmers = game.fish.map((instance, index) => {
+    const f = findSpecies(instance.speciesId);
+    const b = button('', 'swimmer', () => openDetail(f.id, instance.uid));
+    b.setAttribute('aria-label', '管理' + f.name);
+    const img = image(f);
+    img.addEventListener('load', () => prepareMap(img, f.id));
+    b.append(img);
+    $('swimmers').append(b);
+    if (img.complete) prepareMap(img, f.id);
+    return { uid:instance.uid, instance, f, b, img, time:previous.get(instance.uid) ?? (index * 1.73 + 0.7), held:false, focused:false };
+  });
+  $('tank-empty').hidden = game.fish.length > 0;
+  swimmers.forEach(s => {
+    s.b.addEventListener('focus', () => { s.focused = s.b.matches(':focus-visible'); });
+    s.b.addEventListener('blur', () => { s.focused = false; });
+  });
+}
+function renderStats() {
+  $('coins').textContent = game.coins;
+  $('capacity').textContent = game.fish.length + ' / ' + capacities[game.level];
+  $('sold').textContent = game.sold + ' 条';
+  $('discovered').textContent = game.discovered.length + ' / ' + species.length;
+  const cost = upgradeCosts[game.level];
+  $('upgrade').textContent = cost === undefined ? '鱼池已满级' : '扩建至 ' + capacities[game.level + 1] + ' 格 · ' + cost + ' 金币';
+  $('upgrade').disabled = cost === undefined || game.coins < cost;
+}
+$('upgrade').addEventListener('click', () => {
+  if (upgradeTank(game)) changed('鱼池扩建成功。');
+});
+function renderTankList() {
+  const list = $('tank-list');
+  list.replaceChildren();
+  if (!game.fish.length) {
+    list.append(el('p','muted','鱼池目前没有鱼。'));
+    if (game.coins < 20) list.append(button('领取免费神仙鱼苗', 'primary', () => {
+      if (game.fish.length || game.coins >= 20) return;
+      game.fish.push(makeFish('coral', Date.now()));
+      changed('已领取一条神仙鱼苗。');
+    }));
+    else {
+      const link = el('a','primary','去鱼市购买');
+      link.href = '#shop';
+      list.append(link);
+    }
+  }
+  for (const instance of game.fish) {
+    const f = findSpecies(instance.speciesId);
+    const b = button('', 'tank-row', () => openDetail(f.id, instance.uid));
+    b.append(image(f), el('strong','',f.name));
+    const status = el('span','tank-status');
+    status.dataset.uid = instance.uid;
+    status.textContent = statusText(instance);
+    b.append(status, el('span','row-arrow','→'));
+    list.append(b);
+  }
+}
+function renderShop() {
+  const list = $('shop-list');
+  list.replaceChildren();
+  for (const f of species) {
+    const locked = game.sold < f.unlock;
+    const card = el('article','fish-card' + (locked ? ' locked' : ''));
+    const art = el('div','card-art');
+    art.append(image(f));
+    const body = el('div','card-body');
+    body.append(el('p','eyebrow','SPECIES / ' + String(species.indexOf(f)+1).padStart(2,'0')),
+      el('h2','',f.name), el('p','latin',f.latin));
+    if (locked) body.append(el('p','muted','累计出售 ' + f.unlock + ' 条鱼解锁 · ' + game.sold + '/' + f.unlock));
+    else body.append(el('p','muted','成长 ' + f.grow + ' 秒 · 成熟售价 ' + f.value + ' 金币'));
+    let reason = locked ? '尚未解锁' : game.fish.length >= capacities[game.level] ? '鱼池已满' : game.coins < f.price ? '金币不足' : '';
+    const buy = button(reason || '购买鱼苗 · ' + f.price + ' 金币', 'primary', () => {
+      if (buyFish(game, f.id)) changed('已购买 ' + f.name + ' 鱼苗。');
+    });
+    buy.disabled = Boolean(reason);
+    body.append(buy);
+    card.append(art,body);
+    list.append(card);
+  }
+}
+function renderAtlas() {
+  const list = $('atlas-list');
+  list.replaceChildren();
+  $('atlas-count').textContent = game.discovered.length + ' / ' + species.length;
+  const query = $('search').value.trim().toLowerCase();
+  const onlyFavorites = $('favorites-only').checked;
+  for (const f of species) {
+    const found = game.discovered.includes(f.id);
+    if (onlyFavorites && !game.favorites.includes(f.id)) continue;
+    if (query && (!found || !(f.name + ' ' + f.latin).toLowerCase().includes(query))) continue;
+    const card = el('article','fish-card' + (found ? '' : ' locked'));
+    const art = el('div','card-art');
+    const body = el('div','card-body');
+    if (found) {
+      art.append(image(f));
+      body.append(el('p','eyebrow','PLATE / ' + String(species.indexOf(f)+1).padStart(2,'0')),
+        el('h2','',f.name), el('p','latin',f.latin), el('p','muted',f.note),
+        button('查看图鉴 →','secondary',() => openDetail(f.id)));
+    } else {
+      art.append(el('span','unknown','?'));
+      body.append(el('h2','','未发现的鱼'), el('p','muted','在鱼市首次购买后解锁。'));
+    }
+    card.append(art,body);
+    list.append(card);
+  }
+  if (!list.children.length) list.append(el('p','muted','没有符合条件的图鉴。'));
+}
+$('search').addEventListener('input', renderAtlas);
+$('favorites-only').addEventListener('change', renderAtlas);
+function render() {
+  renderStats();
+  renderSwimmers();
+  renderTankList();
+  renderShop();
+  renderAtlas();
+}
+function navigate() {
+  const hash = location.hash.slice(1);
+  const page = ['water','shop','atlas'].includes(hash) ? hash : 'water';
+  document.querySelectorAll('.page').forEach(p => { p.hidden = p.id !== page; });
+  document.querySelectorAll('nav [data-page]').forEach(a => {
+    if (a.dataset.page === page) a.setAttribute('aria-current','page');
+    else a.removeAttribute('aria-current');
+  });
+  pointer = null;
+  window.scrollTo(0,0);
+}
+window.addEventListener('hashchange', navigate);
+function motionLabel() {
+  $('motion').textContent = paused ? '▷ 继续游动' : 'Ⅱ 暂停游动';
+  $('motion').setAttribute('aria-pressed', String(paused));
+}
+$('motion').addEventListener('click', () => { paused = !paused; motionLabel(); });
+window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', e => {
+  if (e.matches) { paused = true; motionLabel(); }
+});
+function point(e) {
+  const r = stage.getBoundingClientRect();
+  return { x:e.clientX-r.left-stage.clientLeft, y:e.clientY-r.top-stage.clientTop };
+}
+function hit(p) {
+  if (!p) return null;
+  for (let i=swimmers.length-1; i>=0; i--) {
+    const s=swimmers[i], r=s.rect, map=hitMaps.get(s.f.id);
+    if (!r || !map) continue;
+    let u=(p.x-r.x)/r.w;
+    const v=(p.y-r.y)/r.h;
+    if (u<0 || u>=1 || v<0 || v>=1) continue;
+    if (s.dir < 0) u=1-u;
+    const x=Math.min(255,Math.floor(u*256)), y=Math.min(map.height-1,Math.floor(v*map.height));
+    if (map.data[(y*256+x)*4+3] > 35) return s;
   }
   return null;
 }
-function stagePoint(e) {
-  const r = stage.getBoundingClientRect();
-  return { x: e.clientX - r.left - stage.clientLeft, y: e.clientY - r.top - stage.clientTop };
-}
-stage.addEventListener('pointermove', e => {
-  if (e.pointerType !== 'touch') pointer = stagePoint(e);
-});
-stage.addEventListener('pointerleave', () => { pointer = null; });
+stage.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') pointer=point(e); });
+stage.addEventListener('pointerleave', () => { pointer=null; });
 stage.addEventListener('click', e => {
-  if (e.detail === 0) return;
-  const hit = hitFish(stagePoint(e));
-  if (hit) openFish(hit.button.dataset.fish);
+  if (!e.detail) return;
+  const s=hit(point(e));
+  if (s) openDetail(s.f.id,s.uid);
 });
-let lastFrame = 0;
-function swimFrame(now) {
-  const dt = lastFrame ? Math.min((now - lastFrame) / 1000, 0.05) : 0;
-  lastFrame = now;
-  if (!stage.closest('[hidden]')) {
-    const w = stage.clientWidth;
-    const h = stage.clientHeight;
-    const dialogOpen = $('detail').open;
-    const hovered = hitFish(pointer);
-    stage.classList.toggle('over-fish', Boolean(hovered));
-    swimmers.forEach((s, index) => {
-      s.held = s === hovered;
-      s.button.classList.toggle('is-hovered', s.held);
-      if (!paused && !s.held && !s.focused && !dialogOpen) s.time += dt * s.speed;
-      const fw = s.button.offsetWidth;
-      const fh = s.button.offsetHeight;
-      const margin = w * 0.035;
-      const travel = Math.max(0, w / 2 - fw - margin * 2);
-      const x = s.side * w / 2 + margin + travel * (0.5 + 0.5 * Math.sin(s.time));
-      const y = Math.max(h * 0.23, Math.min(h - fh - 35,
-        h * (s.lane + 0.026 * Math.sin(s.time * 2 + index)) - fh / 2));
-      s.button.style.transform = 'translate3d(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px,0)';
-      const direction = Math.cos(s.time) >= 0 ? 1 : -1;
-      s.direction = direction;
-      s.rect = { x, y, w: fw, h: fh };
-      const flex = 0.995 + 0.005 * Math.sin(s.time * 4 + index);
-      s.img.style.transform = 'scale(' + direction + ',' + flex.toFixed(4) + ')';
+let last=0, lastTick=0;
+function frame(now) {
+  const dt=last ? Math.min((now-last)/1000,0.05) : 0;
+  last=now;
+  if (!$('water').hidden) {
+    const w=stage.clientWidth, h=stage.clientHeight, cols=w>=760 ? 3 : 2;
+    const rows=Math.max(1,Math.ceil(swimmers.length/cols));
+    const cw=w/cols, ch=h/rows;
+    const hovered=hit(pointer);
+    stage.classList.toggle('over-fish',!!hovered);
+    swimmers.forEach((s,i) => {
+      s.held=s===hovered;
+      if (!paused && !s.held && !s.focused && !$('detail').open) s.time+=dt*(0.35+(i%4)*0.035);
+      const size=0.72+0.28*progress(s.instance,nowDate());
+      const ratio=s.img.naturalWidth && s.img.naturalHeight ? s.img.naturalWidth/s.img.naturalHeight : 1.5;
+      const fw=Math.min(240,cw*0.72,ch*0.72*ratio)*s.f.size*size;
+      const fh=fw/ratio;
+      const x=(i%cols+0.5)*cw-fw/2+Math.sin(s.time)*cw*0.075;
+      const y=(Math.floor(i/cols)+0.5)*ch-fh/2+Math.cos(s.time*1.7)*ch*0.055;
+      s.dir=Math.cos(s.time)>=0 ? 1 : -1;
+      s.rect={x,y,w:fw,h:fh};
+      s.b.style.width=fw+'px';
+      s.b.style.transform='translate3d('+x+'px,'+y+'px,0)';
+      s.img.style.transform='scale('+s.dir+','+(0.995+0.005*Math.sin(s.time*4)).toFixed(4)+')';
+      s.b.classList.toggle('is-hovered',s.held);
     });
   }
-  requestAnimationFrame(swimFrame);
+  if (now-lastTick>500) {
+    lastTick=now;
+    document.querySelectorAll('.tank-status').forEach(node => {
+      const f=game.fish.find(x => x.uid===node.dataset.uid);
+      if (f) node.textContent=statusText(f);
+    });
+    if ($('detail').open) updateDetail();
+  }
+  requestAnimationFrame(frame);
 }
-requestAnimationFrame(swimFrame);
+const nowDate = () => Date.now();
+save();
+render();
+navigate();
+motionLabel();
+requestAnimationFrame(frame);

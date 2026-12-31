@@ -3,69 +3,66 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f8f4eb">
-  <title>游弋集 · 热带鱼手绘图鉴</title>
+  <meta name="theme-color" content="#f6f2e8">
+  <title>游弋集 · 热带鱼养成小记</title>
   <link rel="icon" href="/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <header class="site-header">
     <div class="header-inner">
-      <a class="brand" href="#water" aria-label="游弋集首页">
-        <svg viewBox="0 0 52 44" aria-hidden="true"><path d="M6 23C15 11 29 9 39 20L49 13 46 24 49 34 38 27C27 36 14 33 6 23Z"/><path d="M18 16c4 4 4 10 0 14M23 13l7-7 3 9M24 32l6 6 4-9"/><circle cx="14" cy="22" r="1.7"/></svg>
-        <span>游弋集</span>
-      </a>
+      <a class="brand" href="#water"><svg viewBox="0 0 52 44" aria-hidden="true"><path d="M6 23C15 11 29 9 39 20L49 13 46 24 49 34 38 27C27 36 14 33 6 23Z"/><path d="M18 16c4 4 4 10 0 14M23 13l7-7 3 9"/><circle cx="14" cy="22" r="1.7"/></svg><span>游弋集</span></a>
       <nav aria-label="主导航">
-        <a href="#water" data-page="water">游弋</a>
+        <a href="#water" data-page="water">养鱼池</a>
+        <a href="#shop" data-page="shop">鱼市</a>
         <a href="#atlas" data-page="atlas">鱼类图鉴</a>
-        <a href="#collection" data-page="collection">我的收藏 <span id="count"></span></a>
       </nav>
-      <button class="motion-button" id="motion" type="button" aria-label="暂停游动" title="暂停游动">Ⅱ</button>
+      <div class="wallet" aria-label="当前金币"><span class="coin" aria-hidden="true">✦</span><strong id="coins">80</strong><span>金币</span></div>
     </div>
   </header>
   <main>
     <section id="water" class="page">
-      <div class="water-stage" id="water-stage" aria-label="互动热带鱼水域">
-        <div class="water-heading">
-          <p class="eyebrow"><span class="line"></span> THE TROPICAL FISH ATLAS</p>
-          <h1>游弋集</h1>
-          <p>热带鱼手绘图鉴</p>
-        </div>
-        <div class="ripple ripple-one" aria-hidden="true"></div>
-        <div class="ripple ripple-two" aria-hidden="true"></div>
-        <div class="ripple ripple-three" aria-hidden="true"></div>
+      <div class="page-heading">
+        <div><p class="eyebrow">TROPICAL FISH GARDEN</p><h1>我的养鱼池</h1><p class="muted">养大喜欢的鱼，出售换取金币，遇见更多品种。</p></div>
+        <button class="secondary" id="motion" type="button">Ⅱ 暂停游动</button>
+      </div>
+      <div class="stats">
+        <div><span>鱼池容量</span><strong id="capacity"></strong></div>
+        <div><span>已出售</span><strong id="sold"></strong></div>
+        <div><span>图鉴收集</span><strong id="discovered"></strong></div>
+        <button id="upgrade" class="secondary" type="button"></button>
+      </div>
+      <div id="water-stage" class="water-stage" aria-label="养鱼池">
+        <div class="ripple r1"></div><div class="ripple r2"></div><div class="ripple r3"></div>
         <div id="swimmers" class="swimmers"></div>
-        <div class="water-hint"><span class="hint-dot"></span> 将光标移到鱼身上，点击翻阅图鉴</div>
+        <div id="tank-empty" class="tank-empty" hidden><p>鱼池空了，去鱼市迎接新伙伴吧。</p><a class="primary" href="#shop">前往鱼市</a></div>
       </div>
-      <div class="water-bottom">
-        <p>一方纸上的水域，慢慢游弋。</p>
-        <a class="text-link" href="#atlas">翻阅全部鱼类图鉴 →</a>
-      </div>
+      <p class="hint">点击鱼查看成长进度。喂食可加快成长，成熟后即可出售。离开页面也会继续成长。</p>
+      <div class="section-heading"><div><p class="eyebrow">TANK NOTES</p><h2>池中鱼</h2></div><a href="#shop" class="text-link">去鱼市选鱼 →</a></div>
+      <div id="tank-list" class="tank-list"></div>
+    </section>
+    <section id="shop" class="page" hidden>
+      <div class="page-heading"><div><p class="eyebrow">FISH MARKET</p><h1>热带鱼市</h1><p class="muted">购买鱼苗，首次拥有即可解锁图鉴。出售更多鱼可解锁新品种。</p></div></div>
+      <div id="shop-list" class="cards"></div>
     </section>
     <section id="atlas" class="page" hidden>
-      <div class="page-heading"><p class="eyebrow">THE COLLECTION / 02</p><h1>鱼类图鉴</h1><p>翻阅每一张鱼的手绘画页。</p></div>
-      <label class="search-label" for="search">搜索鱼类</label>
-      <input id="search" type="search" placeholder="输入鱼名或关键词">
-      <div class="cards" id="atlas-cards"></div>
+      <div class="page-heading"><div><p class="eyebrow">FIELD ATLAS</p><h1>鱼类图鉴</h1><p class="muted">已发现 <span id="atlas-count"></span> 个品种。出售后图鉴仍会保留。</p></div>
+      <div class="filters"><input id="search" type="search" placeholder="搜索已发现的鱼" aria-label="搜索已发现的鱼"><label><input id="favorites-only" type="checkbox"> 只看收藏</label></div>
+      <div id="atlas-list" class="cards"></div>
     </section>
-    <section id="collection" class="page" hidden>
-      <div class="page-heading"><p class="eyebrow">PERSONAL ALBUM / 03</p><h1>我的收藏</h1><p>你喜欢的鱼，收在自己的小册子里。</p></div>
-      <div class="cards" id="collection-cards"></div>
-    </section>
+    <div id="notice" role="status" aria-live="polite"></div>
   </main>
-  <footer><span>游弋集</span><span>热带鱼手绘图鉴 · 私人水域</span></footer>
-  <dialog id="detail">
+  <footer>游弋集 <span>虚拟养鱼 · 手绘图鉴 · 进度保存在当前浏览器</span></footer>
+  <dialog id="detail" aria-labelledby="detail-name">
     <div class="dialog-inner">
-      <button class="close" id="close" aria-label="关闭画页">×</button>
+      <button class="close" id="close" type="button" aria-label="关闭">×</button>
       <div class="detail-art"><img id="detail-image" alt=""></div>
       <div class="detail-copy">
-        <p class="eyebrow" id="detail-number"></p>
-        <h2 id="detail-name"></h2>
-        <p class="latin" id="detail-latin"></p>
-        <p id="detail-description"></p>
-        <dl><div><dt>栖息环境</dt><dd id="detail-habitat"></dd></div><div><dt>观察笔记</dt><dd id="detail-note"></dd></div></dl>
-        <button class="primary" id="favorite"></button>
-        <p class="disclaimer">插画为艺术化想象，物种资料供入门欣赏。</p>
+        <p class="eyebrow" id="detail-number"></p><h2 id="detail-name"></h2><p id="detail-latin" class="latin"></p>
+        <p id="detail-note"></p><p id="detail-habitat" class="muted"></p>
+        <div id="growth" hidden><div class="progress"><span id="progress-bar"></span></div><p id="growth-text"></p></div>
+        <div id="detail-actions" class="actions"></div>
+        <button id="favorite" class="secondary" type="button">收藏图鉴</button>
       </div>
     </div>
   </dialog>
