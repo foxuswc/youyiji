@@ -16,6 +16,24 @@ const fish = [
     image: '/art/swim-lagoon.webp', habitat: '印度洋与西太平洋的礁石水域',
     description: '蓝色弧线穿过深浅变化的体色。插画以湖蓝和淡金的笔触，捕捉它在水中的流动感。',
     note: '成鱼身体两侧有弯曲的蓝色线纹，幼鱼的花纹与成鱼不同。', keywords: '湖蓝 海水 蓝色 线纹'
+  },
+  {
+    id: 'plum', name: '绯紫斗鱼', latin: 'Betta splendens', number: '04',
+    image: '/art/swim-plum.webp', habitat: '东南亚的浅水湿地与水草密集的水域',
+    description: '绯红与灰紫的长鳍层层舒展，游动时像柔软的绸带。',
+    note: '斗鱼拥有辅助呼吸的迷鳃器官，可以到水面呼吸空气。', keywords: '紫红 长鳍 淡水 斗鱼'
+  },
+  {
+    id: 'gold', name: '黄纹蝶鱼', latin: 'Chaetodon auriga', number: '05',
+    image: '/art/swim-gold.webp', habitat: '印度洋与太平洋的浅海珊瑚礁',
+    description: '暖金色的身体上点缀蓝色弧纹，圆润的轮廓在水中轻轻摇摆。',
+    note: '成鱼背鳍后部常有一根延长的丝状鳍条。', keywords: '金黄 蓝纹 海水 珊瑚礁'
+  },
+  {
+    id: 'teal', name: '蓝绿虾虎鱼', latin: 'Elacatinus oceanops', number: '06',
+    image: '/art/swim-teal.webp', habitat: '加勒比海的珊瑚礁',
+    description: '蓝绿色的细长身影掠过水面，浅金色笔触勾出轻盈的鱼鳍。',
+    note: '这类清洁虾虎鱼会为其他鱼类清理体表寄生物。', keywords: '湖蓝 青绿 海水 虾虎鱼'
   }
 ];
 const $ = id => document.getElementById(id);
@@ -155,8 +173,9 @@ const swimmers = fish.map((f, index) => {
   img.draggable = false;
   button.append(img);
   swimmerLayer.append(button);
-  const state = { button, img, time: [1.2, 3.4, 5.3][index], held: false, focused: false,
-    lane: [0.41, 0.61, 0.81][index], speed: [0.20, 0.25, 0.18][index] };
+  const state = { button, img, time: [1.2, 3.4, 5.3, 4.2, 0.6, 2.5][index], held: false, focused: false,
+    lane: [0.38, 0.60, 0.82][index % 3], side: Math.floor(index / 3),
+    speed: [0.24, 0.29, 0.21, 0.26, 0.23, 0.27][index] };
   const prepareHitMap = () => {
     const canvas = document.createElement('canvas');
     canvas.width = 256;
@@ -224,8 +243,8 @@ function swimFrame(now) {
       const fw = s.button.offsetWidth;
       const fh = s.button.offsetHeight;
       const margin = w * 0.035;
-      const travel = Math.max(0, w - fw - margin * 2);
-      const x = margin + travel * (0.5 + 0.5 * Math.sin(s.time));
+      const travel = Math.max(0, w / 2 - fw - margin * 2);
+      const x = s.side * w / 2 + margin + travel * (0.5 + 0.5 * Math.sin(s.time));
       const y = Math.max(h * 0.23, Math.min(h - fh - 35,
         h * (s.lane + 0.026 * Math.sin(s.time * 2 + index)) - fh / 2));
       s.button.style.transform = 'translate3d(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px,0)';

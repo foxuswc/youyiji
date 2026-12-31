@@ -199,3 +199,18 @@ dd { margin: 0; font: 15px/1.6 var(--serif); }
   .detail-art { max-height: none; overflow: visible; }
   .detail-art img { height: 180px; max-height: none; object-fit: contain; }
 }
+
+/* Six fish share three lanes, with room for every fin. */
+.water-stage { height: clamp(570px, 78vh, 850px); container-type: size; }
+.swimmer[data-fish="coral"], .swimmer[data-fish="plum"] { width: min(26%, 31cqh, 350px); max-width: none; }
+.swimmer[data-fish="butter"], .swimmer[data-fish="gold"] { width: min(17%, 23cqh, 235px); max-width: none; }
+.swimmer[data-fish="lagoon"], .swimmer[data-fish="teal"] { width: min(28%, 39cqh, 380px); max-width: none; }
+.card[data-fish="plum"] .card-image { background: #f1e3e8; }
+.card[data-fish="gold"] .card-image { background: #f5edd6; }
+.card[data-fish="teal"] .card-image { background: #e2eee7; }
+@media (max-width: 760px) {
+  .water-stage { height: clamp(570px, 80vh, 760px); }
+  .swimmer[data-fish="coral"], .swimmer[data-fish="plum"] { width: min(40%, 26cqh); }
+  .swimmer[data-fish="butter"], .swimmer[data-fish="gold"] { width: min(29%, 22cqh); }
+  .swimmer[data-fish="lagoon"], .swimmer[data-fish="teal"] { width: min(41%, 32cqh); }
+}
