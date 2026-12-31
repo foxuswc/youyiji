@@ -113,3 +113,81 @@ dd { margin: 0; font: 15px/1.6 var(--serif); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* Interactive water */
+#water { padding-top: 26px; }
+.water-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  height: clamp(490px, 69vh, 740px);
+  border: 1px solid #d4ddd1;
+  border-radius: 5px;
+  background:
+    radial-gradient(ellipse at 75% 30%, #ffffff75 0%, transparent 44%),
+    radial-gradient(ellipse at 18% 86%, #b5d4cd52 0%, transparent 42%),
+    repeating-linear-gradient(174deg, #dce8df28 0px, #dce8df28 1px, transparent 2px, transparent 24px),
+    #edf1e7;
+}
+.water-heading { position: absolute; top: 5%; left: 4%; z-index: 2; pointer-events: none; }
+.water-heading h1 { font-size: clamp(38px, 5vw, 74px); line-height: 1.15; letter-spacing: .12em; margin: 8px 0 2px; }
+.water-heading > p:last-child { font: 500 clamp(14px, 1.5vw, 21px)/1.5 var(--serif); letter-spacing: .18em; margin: 0; color: var(--muted); }
+.swimmers { position: absolute; inset: 0; }
+.swimmer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  will-change: transform;
+  cursor: pointer;
+  line-height: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+.swimmer[data-fish="coral"] { width: 34%; max-width: 460px; clip-path: polygon(0 15%, 54% 0, 100% 36%, 100% 55%, 60% 100%, 0 100%); }
+.swimmer[data-fish="butter"] { width: 19%; max-width: 255px; clip-path: polygon(0 29%, 34% 0, 100% 29%, 100% 56%, 43% 100%, 0 81%); }
+.swimmer[data-fish="lagoon"] { width: 32%; max-width: 430px; clip-path: polygon(0 40%, 55% 0, 100% 9%, 100% 44%, 41% 100%, 0 100%); }
+.swimmer img { display: block; width: 100%; height: auto; pointer-events: none; transform-origin: 60% 50%; }
+.swimmer:hover img, .swimmer:focus-visible img { filter: saturate(1.08); }
+.swimmer:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.ripple { position: absolute; pointer-events: none; border: 1px solid #699e9238; border-radius: 50%; transform: rotate(-8deg); }
+.ripple::after { content: ""; position: absolute; inset: 5px 11px; border: 1px solid #699e9227; border-radius: 50%; }
+.ripple-one { width: 15%; height: 3%; left: 43%; top: 19%; }
+.ripple-two { width: 12%; height: 2.5%; left: 8%; top: 68%; }
+.ripple-three { width: 17%; height: 3%; right: 6%; bottom: 12%; }
+.water-hint { position: absolute; z-index: 2; left: 4%; bottom: 4%; display: flex; align-items: center; gap: 8px; color: var(--muted); font: 13px/1.5 var(--serif); pointer-events: none; }
+.hint-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.water-bottom { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; color: var(--muted); font: 15px/1.6 var(--serif); }
+.water-bottom p { margin: 0; }
+.card { background: #fcf8ef; }
+.card-image { background: radial-gradient(ellipse at center, #e7efe3, #f3f0e4 75%); padding: 18px 24px; }
+.card-image img { object-fit: contain; mix-blend-mode: normal; }
+.card[data-fish="coral"] .card-image { background: #f4e7dc; }
+.card[data-fish="butter"] .card-image { background: #f5edd6; }
+.card[data-fish="lagoon"] .card-image { background: #e2eee7; }
+.detail-art { background: #e9efe4; padding: 16px; }
+.detail-art img { mix-blend-mode: normal; }
+@media (max-width: 760px) {
+  #water { padding-top: 14px; }
+  .water-stage { height: clamp(490px, 74vh, 650px); }
+  .water-heading { top: 4%; left: 5%; }
+  .water-heading h1 { font-size: 44px; }
+  .swimmer[data-fish="coral"] { width: 51%; }
+  .swimmer[data-fish="butter"] { width: 29%; }
+  .swimmer[data-fish="lagoon"] { width: 49%; }
+  .water-hint { font-size: 11px; }
+  .water-bottom { align-items: start; gap: 10px; font-size: 13px; }
+  .water-bottom .text-link { font-size: 12px; white-space: nowrap; }
+}
+.swimmer.reversed[data-fish="coral"] { clip-path: polygon(100% 15%, 46% 0, 0 36%, 0 55%, 40% 100%, 100% 100%); }
+.swimmer.reversed[data-fish="butter"] { clip-path: polygon(100% 29%, 66% 0, 0 29%, 0 56%, 57% 100%, 100% 81%); }
+.swimmer.reversed[data-fish="lagoon"] { clip-path: polygon(100% 40%, 45% 0, 0 9%, 0 44%, 59% 100%, 100% 100%); }
+.card-description { font: 15px/1.7 var(--serif); color: var(--ink); margin: 13px 0 10px; }
+.card-habitat { display: block; font: 12px/1.5 var(--sans); color: var(--muted); }
+.card-image img { max-width: 100%; max-height: 100%; }
+@media (max-width: 760px) {
+  .cards { grid-template-columns: 1fr; }
+  .card-image { height: 190px; }
+  .card-info { padding: 15px 18px; }
+}
