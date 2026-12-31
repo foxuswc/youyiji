@@ -130,3 +130,70 @@ footer { border-top:1px solid var(--line); padding:20px 5%; color:var(--muted); 
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { transition-duration:.01ms !important; animation-duration:.01ms !important; }
 }
+
+/* Direct play controls */
+.heading-tools { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+.play-tools { display:flex; align-items:center; flex-wrap:wrap; gap:5px; padding:9px; border:1px solid var(--line); border-radius:8px; background:var(--surface); margin:0 0 10px; }
+.play-tools button { border:1px solid transparent; border-radius:5px; padding:9px 13px; background:transparent; color:var(--muted); font-size:14px; transition:background .16s,color .16s,transform .12s; }
+.play-tools button span { margin-right:3px; }
+.play-tools button[aria-pressed="true"] { background:var(--ink); color:var(--surface); box-shadow:0 2px 0 #173d3b; }
+.play-tools button:active,.primary:active,.secondary:active { transform:translateY(2px); }
+#tool-hint { font-size:13px; color:var(--muted); margin-left:8px; }
+.water-stage[data-tool="feed"] { cursor:crosshair; }
+.water-stage[data-tool="sell"].over-fish { cursor:copy; }
+.water-stage[data-tool="inspect"].over-fish { cursor:help; }
+.swimmer.is-hovered img { filter:saturate(1.12) drop-shadow(0 2px 5px #427f7840); }
+.effects { position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:3; }
+.fx,.pellet { position:absolute; pointer-events:none; }
+.fx-label { white-space:nowrap; font:600 14px/1.4 var(--sans); color:var(--ink); background:#fff9e8ed; border:1px solid #c9d5bf; border-radius:18px; padding:5px 10px; animation:float-label 1.4s ease-out forwards; }
+@keyframes float-label {
+  0% { opacity:0; transform:translate(-50%,0) scale(.8); }
+  16% { opacity:1; transform:translate(-50%,-12px) scale(1.05); }
+  70% { opacity:1; }
+  100% { opacity:0; transform:translate(-50%,-48px) scale(1); }
+}
+.fx-ripple { width:22px; height:10px; border:2px solid #639e94; border-radius:50%; animation:water-ring .9s ease-out forwards; }
+@keyframes water-ring {
+  from { opacity:.75; transform:translate(-50%,-50%) scale(.3); }
+  to { opacity:0; transform:translate(-50%,-50%) scale(6); }
+}
+.pellet { width:6px; height:6px; border-radius:50%; background:#bd8c45; border:1px solid #9f702c; animation:scatter .85s ease-out forwards; }
+@keyframes scatter {
+  from { opacity:0; transform:translate(0,0) scale(.7); }
+  20% { opacity:1; }
+  to { opacity:0; transform:translate(var(--dx),var(--dy)) scale(.55); }
+}
+.flying-coin { position:fixed; z-index:20; pointer-events:none; color:#c18a2c; font-size:24px; text-shadow:0 1px #fff3c9; }
+.wallet-bump { animation:wallet-bump .42s ease-out; }
+@keyframes wallet-bump { 35% { transform:scale(1.12); background:#f7dca1; } }
+.primary,.secondary { transition:transform .12s,background .16s,border-color .16s; }
+@media (max-width:760px) {
+  .heading-tools { gap:4px; flex-direction:column; }
+  .play-tools { gap:3px; }
+  .play-tools button { padding:8px 10px; }
+  #tool-hint { flex-basis:100%; margin:4px 4px 1px; font-size:12px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .fx-label { animation:none; transform:translate(-50%,-100%); }
+  .fx-ripple,.pellet { animation:none; opacity:.65; }
+  .wallet-bump { animation:none; }
+}
+.bubbles { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
+.bubbles i {
+  position:absolute; left:var(--x); bottom:-18px; width:10px; height:10px;
+  border:1px solid #7dada0a0; border-radius:50%; background:#ffffff35;
+  animation:rise var(--duration) linear var(--delay) infinite;
+}
+.bubbles i:nth-child(2n) { width:6px; height:6px; }
+@keyframes rise {
+  0% { transform:translate(0,0); opacity:0; }
+  12% { opacity:.7; }
+  80% { opacity:.55; }
+  100% { transform:translate(20px,-60vh); opacity:0; }
+}
+.fish-tooltip {
+  position:absolute; z-index:4; pointer-events:none; transform:translate(-50%,-100%);
+  white-space:nowrap; padding:4px 9px; border-radius:14px; border:1px solid #bfcdbb;
+  background:#fff9ecf2; color:var(--ink); font-size:12px; box-shadow:0 2px 6px #37655a19;
+}
+@media (prefers-reduced-motion:reduce) { .bubbles { display:none; } }

@@ -24,7 +24,7 @@
     <section id="water" class="page">
       <div class="page-heading">
         <div><p class="eyebrow">TROPICAL FISH GARDEN</p><h1>我的养鱼池</h1><p class="muted">养大喜欢的鱼，出售换取金币，遇见更多品种。</p></div>
-        <button class="secondary" id="motion" type="button">Ⅱ 暂停游动</button>
+        <div class="heading-tools"><button class="secondary" id="sound" type="button" aria-pressed="false">音效关</button><button class="secondary" id="motion" type="button">Ⅱ 暂停游动</button></div>
       </div>
       <div class="stats">
         <div><span>鱼池容量</span><strong id="capacity"></strong></div>
@@ -32,12 +32,24 @@
         <div><span>图鉴收集</span><strong id="discovered"></strong></div>
         <button id="upgrade" class="secondary" type="button"></button>
       </div>
-      <div id="water-stage" class="water-stage" aria-label="养鱼池">
+      <div class="play-tools" role="group" aria-label="选择操作工具">
+        <button type="button" data-tool="feed" aria-pressed="true"><span aria-hidden="true">✦</span> 喂食</button>
+        <button type="button" data-tool="sell" aria-pressed="false"><span aria-hidden="true">◈</span> 出售</button>
+        <button type="button" data-tool="inspect" aria-pressed="false"><span aria-hidden="true">◎</span> 观察</button>
+        <span id="tool-hint">点击鱼或水面撒食，幼鱼会游过来。</span>
+      </div>
+      <div id="water-stage" class="water-stage" aria-label="养鱼池"> 
         <div class="ripple r1"></div><div class="ripple r2"></div><div class="ripple r3"></div>
-        <div id="swimmers" class="swimmers"></div>
+        <div class="bubbles" aria-hidden="true">
+          <i style="--x:8%;--delay:-2s;--duration:12s"></i><i style="--x:24%;--delay:-8s;--duration:15s"></i>
+          <i style="--x:43%;--delay:-5s;--duration:13s"></i><i style="--x:62%;--delay:-10s;--duration:16s"></i>
+          <i style="--x:79%;--delay:-4s;--duration:11s"></i><i style="--x:93%;--delay:-7s;--duration:14s"></i>
+        </div>
+        <div id="swimmers" class="swimmers"></div><div id="effects" class="effects" aria-hidden="true"></div>
+        <div id="fish-tooltip" class="fish-tooltip" aria-hidden="true" hidden></div>
         <div id="tank-empty" class="tank-empty" hidden><p>鱼池空了，去鱼市迎接新伙伴吧。</p><a class="primary" href="#shop">前往鱼市</a></div>
       </div>
-      <p class="hint">点击鱼查看成长进度。喂食可加快成长，成熟后即可出售。离开页面也会继续成长。</p>
+      <p class="hint">喂食可缩短成长时间。成熟后切换到出售工具，点击鱼即可换取金币。离开页面也会继续成长。</p>
       <div class="section-heading"><div><p class="eyebrow">TANK NOTES</p><h2>池中鱼</h2></div><a href="#shop" class="text-link">去鱼市选鱼 →</a></div>
       <div id="tank-list" class="tank-list"></div>
     </section>

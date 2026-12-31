@@ -49,6 +49,98 @@ function changed(message) {
   render();
   if (message) announce(message);
 }
+let tool = 'feed';
+let soundOn = false;
+let audioContext;
+function sound(kind) {
+  if (!soundOn) return;
+  try {
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) return;
+    audioContext ||= new Audio();
+    if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
+    const notes = kind === 'coin' ? [660, 880, 1100] : kind === 'ready' ? [523, 659, 784] : [440, 610];
+    const start = audioContext.currentTime;
+    notes.forEach((frequency, i) => {
+      const osc = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      const t = start + i * 0.075;
+      osc.type = 'sine';
+      osc.frequency.value = frequency;
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(0.035, t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.19);
+      osc.connect(gain);
+      gain.connect(audioContext.destination);
+      osc.start(t);
+      osc.stop(t + 0.2);
+    });
+  } catch {}
+}
+$('sound').addEventListener('click', () => {
+  soundOn = !soundOn;
+  $('sound').textContent = soundOn ? '音效开' : '音效关';
+  $('sound').setAttribute('aria-pressed', String(soundOn));
+  if (soundOn) sound('feed');
+});
+const toolHints = {
+  feed: '点击鱼或水面撒食，幼鱼会游过来。',
+  sell: '点击已成熟的鱼出售，金币会收入钱包。',
+  inspect: '点击鱼查看成长进度与图鉴。'
+};
+document.querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', () => {
+  tool = b.dataset.tool;
+  document.querySelectorAll('[data-tool]').forEach(el => el.setAttribute('aria-pressed', String(el === b)));
+  $('tool-hint').textContent = toolHints[tool];
+  stage.dataset.tool = tool;
+}));
+function effect(kind, x, y, label = '') {
+  const layer = $('effects');
+  const node = el('span', 'fx fx-' + kind, label);
+  node.style.left = x + 'px';
+  node.style.top = y + 'px';
+  layer.append(node);
+  setTimeout(() => node.remove(), 1450);
+}
+function splash(x, y) {
+  effect('ripple', x, y);
+}
+function pellets(x, y) {
+  splash(x, y);
+  for (let i = 0; i < 7; i++) {
+    const node = el('i', 'pellet');
+    node.style.left = x + 'px';
+    node.style.top = y + 'px';
+    node.style.setProperty('--dx', (Math.random() * 56 - 28) + 'px');
+    node.style.setProperty('--dy', (Math.random() * 34 - 17) + 'px');
+    node.style.animationDelay = (i * 0.025) + 's';
+    $('effects').append(node);
+    setTimeout(() => node.remove(), 1600);
+  }
+}
+function coinFlight(x, y, amount) {
+  effect('label', x, y, '+' + amount + ' 金币');
+  const from = stage.getBoundingClientRect();
+  const to = $('coins').getBoundingClientRect();
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    for (let i = 0; i < 5; i++) {
+      const coin = el('span', 'flying-coin', '✦');
+      coin.style.left = (from.left + x) + 'px';
+      coin.style.top = (from.top + y) + 'px';
+      document.body.append(coin);
+      const dx = to.left + to.width / 2 - from.left - x;
+      const dy = to.top + to.height / 2 - from.top - y;
+      const anim = coin.animate([
+        { transform:'translate(0,0) scale(.6)', opacity:0 },
+        { transform:'translate(' + (dx * .25 + (i-2)*12) + 'px,' + (dy * .25 - 30) + 'px) scale(1)', opacity:1, offset:.35 },
+        { transform:'translate(' + dx + 'px,' + dy + 'px) scale(.5)', opacity:0 }
+      ], { duration:650 + i*75, easing:'cubic-bezier(.25,.65,.35,1)', delay:i*35, fill:'forwards' });
+      anim.finished.catch(() => {}).finally(() => coin.remove());
+    }
+  }
+  document.querySelector('.wallet').classList.remove('wallet-bump');
+  requestAnimationFrame(() => document.querySelector('.wallet').classList.add('wallet-bump'));
+}
 function statusText(instance, now = Date.now()) {
   const seconds = remaining(instance, now);
   return seconds ? '成长中 · ' + Math.floor(seconds / 60) + '分' + String(seconds % 60).padStart(2,'0') + '秒' : '已成熟 · 可出售';
@@ -126,6 +218,7 @@ $('favorite').addEventListener('click', () => {
 });
 
 const stage = $('water-stage');
+stage.dataset.tool = tool;
 let swimmers = [];
 let paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 let pointer = null;
@@ -141,24 +234,73 @@ function prepareMap(img, id) {
   hitMaps.set(id, { data:ctx.getImageData(0,0,canvas.width,canvas.height).data, height:canvas.height });
 }
 function renderSwimmers() {
-  const previous = new Map(swimmers.map(s => [s.uid, s.time]));
+  const previous = new Map(swimmers.map(s => [s.uid, s]));
   $('swimmers').replaceChildren();
   swimmers = game.fish.map((instance, index) => {
     const f = findSpecies(instance.speciesId);
-    const b = button('', 'swimmer', () => openDetail(f.id, instance.uid));
+    const b = button('', 'swimmer', () => interact(instance.uid));
     b.setAttribute('aria-label', '管理' + f.name);
     const img = image(f);
     img.addEventListener('load', () => prepareMap(img, f.id));
     b.append(img);
     $('swimmers').append(b);
     if (img.complete) prepareMap(img, f.id);
-    return { uid:instance.uid, instance, f, b, img, time:previous.get(instance.uid) ?? (index * 1.73 + 0.7), held:false, focused:false };
+    const old = previous.get(instance.uid);
+    return { uid:instance.uid, instance, f, b, img, time:old?.time ?? (index * 1.73 + 0.7),
+      dx:old?.dx ?? 0, dy:old?.dy ?? 0, target:old?.target, held:false, focused:false };
   });
   $('tank-empty').hidden = game.fish.length > 0;
   swimmers.forEach(s => {
     s.b.addEventListener('focus', () => { s.focused = s.b.matches(':focus-visible'); });
     s.b.addEventListener('blur', () => { s.focused = false; });
   });
+}
+function interact(uid, location = null) {
+  const s = swimmers.find(x => x.uid === uid);
+  if (!s) return;
+  const r = s.rect;
+  const p = location || (r ? { x:r.x+r.w/2, y:r.y+r.h/2 } : { x:stage.clientWidth/2, y:stage.clientHeight/2 });
+  if (tool === 'inspect') { openDetail(s.f.id, uid); return; }
+  if (tool === 'feed') {
+    if (!feedFish(game, uid)) {
+      effect('label', p.x, p.y, remaining(s.instance, Date.now()) ? '稍等再喂' : '已成熟，可出售');
+      return;
+    }
+    changed();
+    const updated = swimmers.find(x => x.uid === uid);
+    if (updated) updated.target = { x:p.x, y:p.y, until:performance.now()+1100 };
+    pellets(p.x, p.y);
+    effect('label', p.x, p.y-12, '成长 −8秒');
+    sound('feed');
+    return;
+  }
+  if (tool === 'sell') {
+    const value = s.f.value;
+    const previousSold = game.sold;
+    if (!sellFish(game, uid)) {
+      effect('label', p.x, p.y, '成长中，暂不可出售');
+      return;
+    }
+    changed();
+    coinFlight(p.x, p.y, value);
+    sound('coin');
+    const unlocked = species.find(f => f.unlock > previousSold && f.unlock <= game.sold);
+    announce(unlocked ? '已解锁 ' + unlocked.name + '，去鱼市看看！' : '已出售 ' + s.f.name + '，获得 ' + value + ' 金币。');
+  }
+}
+function scatterAt(p) {
+  const candidates = swimmers.filter(s => s.rect && remaining(s.instance, Date.now()) > 0 &&
+    (!s.instance.lastFed || Date.now()-s.instance.lastFed >= 10000));
+  if (!candidates.length) {
+    splash(p.x, p.y);
+    effect('label', p.x, p.y, '暂无需要喂食的幼鱼');
+    return;
+  }
+  candidates.sort((a,b) => {
+    const distance = s => Math.hypot(s.rect.x+s.rect.w/2-p.x, s.rect.y+s.rect.h/2-p.y);
+    return distance(a)-distance(b);
+  });
+  interact(candidates[0].uid, p);
 }
 function renderStats() {
   $('coins').textContent = game.coins;
@@ -214,7 +356,20 @@ function renderShop() {
     else body.append(el('p','muted','成长 ' + f.grow + ' 秒 · 成熟售价 ' + f.value + ' 金币'));
     let reason = locked ? '尚未解锁' : game.fish.length >= capacities[game.level] ? '鱼池已满' : game.coins < f.price ? '金币不足' : '';
     const buy = button(reason || '购买鱼苗 · ' + f.price + ' 金币', 'primary', () => {
-      if (buyFish(game, f.id)) changed('已购买 ' + f.name + ' 鱼苗。');
+      if (buyFish(game, f.id)) {
+        const newcomer = game.fish[game.fish.length - 1].uid;
+        changed('已购买 ' + f.name + ' 鱼苗。');
+        sound('buy');
+        location.hash = 'water';
+        setTimeout(() => {
+          const s = swimmers.find(x => x.uid === newcomer);
+          if (s?.rect) {
+            const x = s.rect.x + s.rect.w/2, y = s.rect.y + s.rect.h/2;
+            splash(x,y);
+            effect('label',x,y,'新鱼入池');
+          }
+        }, 120);
+      }
     });
     buy.disabled = Boolean(reason);
     body.append(buy);
@@ -300,10 +455,12 @@ stage.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') poin
 stage.addEventListener('pointerleave', () => { pointer=null; });
 stage.addEventListener('click', e => {
   if (!e.detail) return;
-  const s=hit(point(e));
-  if (s) openDetail(s.f.id,s.uid);
+  const p=point(e), s=hit(p);
+  if (s) interact(s.uid, p);
+  else if (tool === 'feed') scatterAt(p);
 });
 let last=0, lastTick=0;
+const seenMature = new Set(game.fish.filter(f => !remaining(f, Date.now())).map(f => f.uid));
 function frame(now) {
   const dt=last ? Math.min((now-last)/1000,0.05) : 0;
   last=now;
@@ -313,6 +470,16 @@ function frame(now) {
     const cw=w/cols, ch=h/rows;
     const hovered=hit(pointer);
     stage.classList.toggle('over-fish',!!hovered);
+    const tip = $('fish-tooltip');
+    tip.hidden = !hovered || !hovered.rect;
+    if (hovered?.rect) {
+      const r = hovered.rect;
+      const seconds = remaining(hovered.instance, Date.now());
+      const label = hovered.f.name + ' · ' + (seconds ? seconds + '秒后成熟' : '已成熟');
+      if (tip.textContent !== label) tip.textContent = label;
+      tip.style.left = Math.max(75, Math.min(w-75, r.x+r.w/2)) + 'px';
+      tip.style.top = Math.max(26, r.y-6) + 'px';
+    }
     swimmers.forEach((s,i) => {
       s.held=s===hovered;
       if (!paused && !s.held && !s.focused && !$('detail').open) s.time+=dt*(0.35+(i%4)*0.035);
@@ -320,18 +487,38 @@ function frame(now) {
       const ratio=s.img.naturalWidth && s.img.naturalHeight ? s.img.naturalWidth/s.img.naturalHeight : 1.5;
       const fw=Math.min(240,cw*0.72,ch*0.72*ratio)*s.f.size*size;
       const fh=fw/ratio;
-      const x=(i%cols+0.5)*cw-fw/2+Math.sin(s.time)*cw*0.075;
-      const y=(Math.floor(i/cols)+0.5)*ch-fh/2+Math.cos(s.time*1.7)*ch*0.055;
-      s.dir=Math.cos(s.time)>=0 ? 1 : -1;
-      s.rect={x,y,w:fw,h:fh};
+      let x=(i%cols+0.5)*cw-fw/2+Math.sin(s.time)*cw*0.19;
+      let y=(Math.floor(i/cols)+0.5)*ch-fh/2+Math.cos(s.time*1.3)*ch*0.10;
+      const seeking = s.target && s.target.until > now && !paused &&
+        !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const dx = seeking ? s.target.x-(x+fw/2) : 0;
+      const dy = seeking ? s.target.y-(y+fh/2) : 0;
+      const ease = Math.min(1, dt*5);
+      s.dx += (dx-s.dx)*ease;
+      s.dy += (dy-s.dy)*ease;
+      x=Math.max(0,Math.min(w-fw,x+s.dx));
+      y=Math.max(0,Math.min(h-fh,y+s.dy));
+      const turn = Math.max(-1,Math.min(1,Math.cos(s.time)*4));
+      s.dir=turn>=0 ? 1 : -1;
+      const visibleWidth=fw*Math.max(.001,Math.abs(turn));
+      s.rect={x:x+(fw-visibleWidth)/2,y,w:visibleWidth,h:fh};
       s.b.style.width=fw+'px';
       s.b.style.transform='translate3d('+x+'px,'+y+'px,0)';
-      s.img.style.transform='scale('+s.dir+','+(0.995+0.005*Math.sin(s.time*4)).toFixed(4)+')';
+      s.img.style.transform='scale('+turn.toFixed(4)+','+(0.995+0.005*Math.sin(s.time*4)).toFixed(4)+')';
       s.b.classList.toggle('is-hovered',s.held);
     });
   }
   if (now-lastTick>500) {
     lastTick=now;
+    for (const s of swimmers) {
+      if (!remaining(s.instance, Date.now()) && !seenMature.has(s.uid)) {
+        seenMature.add(s.uid);
+        if (!$('water').hidden && s.rect) {
+          effect('label', s.rect.x+s.rect.w/2, s.rect.y, '已成熟 ✦');
+          sound('ready');
+        }
+      }
+    }
     document.querySelectorAll('.tank-status').forEach(node => {
       const f=game.fish.find(x => x.uid===node.dataset.uid);
       if (f) node.textContent=statusText(f);
